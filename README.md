@@ -56,3 +56,68 @@ I talked through the design and implementation with Claude. My prediction on Sun
 **First attempt on the HPC**
 
 I did manage to log into Imperial's HPC, but my first session on CX3 was pretty rough. The `module` command and the R module just wouldn't load, and once I'd sourced Lmod, `module load` hung. I tried calling Rscript directly using its full install path, but all 20 sub-jobs exited within seconds, and the error files showed `libdeflate.so.0: cannot open shared object file`. Claude gave me loads of ideas over about three hours, but I still couldn't get it to run. I haven't tested `demographic_cluster.R` locally yet; I plan to do that tomorrow.
+
+### Development_diary_2 (2026-11-25 22:37)
+
+### Catch-up on 23–25 Nov
+
+**HPC progress**
+ 
+- RCS emailed about "HPC CX3 Phase 2 held jobs": some jobs were held because PBS Pro tried to start them on CPUs that the previous job had not yet freed. This may have affected some of my jobs too, but the libdeflate.so.0 error in my first attempt was more likely caused by R not being loaded through module load.
+- With James's help, I rewrote the job script to run `module load R/4.4.1-gfbf-2023b` followed by a plain `Rscript --vanilla demographic_cluster.R`. This produced the `.rda` files needed for panel b.
+
+**How panel b works**
+
+- My understanding of the panel b workflow: an HPC array job simulates and saves every time series, then two local scripts count the extinctions and plot them.
+- Claude helped me understand where the randomness in panel b comes from. The simulations are stochastic, but once the random seed is fixed, the figure itself is not random. Each point is an estimate from 800 stochastic runs, so it carries sampling error. Each adult breeds with probability p = 2.6 / mean clutch size (≈ 4.89) ≈ 0.53, and clutch sizes are drawn from `clutch_distribution`.
+
+**Part 1 panel b pseudocode**
+ 
+One sub-job (`demographic_cluster.R`)
+ 
+```
+iter <- PBS_ARRAY_INDEX, or 1 when testing locally
+set.seed(iter)
+for N0 in (3, 10, 30, 100):
+    repeat 40 times:
+        series <- stochastic_simulation(start = (0, 0, 0, N0), steps = 120)
+        append series to results[["adults_N0"]]
+    print how many of the 40 series end at 0      # goes to the .o file
+save results and settings to demographic_cluster_<iter>.rda
+```
+ 
+One time step (`stochastic_step`)
+ 
+```
+new <- (0, 0, 0, 0)
+for each stage i in 1..4:                          # survival and maturation
+    new <- new + multinomial(state[i], growth_matrix[, i])   # deaths dropped
+breeders  <- rbinom(1, state[4], p_rec)            # p_rec = 2.6 / 4.89
+offspring <- sum of 'breeders' clutch sizes drawn from clutch_distribution
+new[1]    <- new[1] + offspring                    # breeders = adults at the start of the step
+return new
+# stochastic_simulation() repeats this 120 times and stops early once the total is 0
+```
+ 
+Extinction summary (`panel_b_extinction.R`)
+ 
+```
+for each file demographic_cluster_*.rda:           # warn if there are not 20
+    load it into its own environment
+    for N0 in (3, 10, 30, 100):
+        final <- total population (sum of all stages) at the last step of each of its 40 series
+        n_runs[N0]    <- n_runs[N0] + 40
+        n_extinct[N0] <- n_extinct[N0] + count(final == 0)
+p_extinct <- n_extinct / n_runs
+ci        <- binom.test(n_extinct, n_runs)$conf.int    # exact 95% CI
+write panel_b_extinction.csv
+```
+ 
+Plot (`panel_b.R`)
+ 
+```
+plot p_extinct with CI bars on a log x-axis
+label each point, e.g. "40.6% (325/800)"
+colour 10 adults blue and 100 adults red, as in panel a
+```
+ 
