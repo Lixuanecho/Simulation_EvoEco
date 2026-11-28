@@ -1,5 +1,7 @@
 # Simulations_EcoEvo
 
+- Part 1 (stochastic demographic model): [README_part1.md](code/part%201/README_part1.md)
+
 ## Development Diary
 
 ### Development_diary_1 (2026-11-24 22:27)
@@ -121,3 +123,43 @@ label each point, e.g. "40.6% (325/800)"
 colour 10 adults blue and 100 adults red, as in panel a
 ```
  
+### Development_diary_3 (2026-11-28 19:27)
+
+**Git workflow**
+
+I initially planned to finish coding each part before pushing it. After speaking with James, I realised I should push all datasets and code changes as I go so the repository records how the work develops. I fixed inconsistencies across the Part 1 scripts and pushed the first version. I ran the scripts from the repository root, and each exited with code 0. They now save data to `results/part N/` and figures to `results/part N figures/`.
+
+**Panel a**
+
+I noticed that the five stochastic trajectories changed each time I ran the script. I used `set.seed(2026)` to make the final figure reproducible. Of the five runs starting with 10 adults, one had just one individual left at t = 22–24 and survived to the end. The other four finished above the deterministic trajectory.
+
+I wanted to know how common that pattern was, so I asked Claude to run 1,000 simulations starting with 10 adults. At step 24, 59% of the runs were below the deterministic trajectory, but only 1.5% had gone extinct by then. I kept the five trajectories required for the final figure.
+
+**Panel b error bars**
+
+I compared ±1 standard error (SE) with exact 95% binomial confidence intervals (CIs). I calculated the SE as $\sqrt{p(1-p)/n}$, where $p$ is the observed extinction proportion and $n = 800$ runs per starting population size.
+
+| Initial adults | Extinctions / 800 | Estimated proportion ±1 SE | Exact 95% CI |
+|---|---|---|---|
+| 3 | 325 | 0.389–0.424 | 0.372–0.441 |
+| 10 | 50 | 0.054–0.071 | 0.047–0.082 |
+| 30 | 1 | 0–0.0025 | 0.00003–0.0069 |
+| 100 | 0 | 0–0 | 0–0.0046 |
+
+I chose exact 95% CIs. Under a normal approximation, ±1 SE gives about 68% coverage. I could also see the limitation of using SE at 100 adults. With 0 extinctions in 800 runs, the estimated SE was zero, while the exact 95% CI still had an upper limit of 0.0046.
+
+I combined panels a and b into one figure.
+
+![Fig. 1](results/part%201%20figures/figure_part1.png)
+
+**Fig. 1.** Population size and extinction probability in deterministic and stochastic versions of a stage-structured demographic model. a) Total population size across all life stages over 24 time steps, starting with N₀ = 100 (red) or N₀ = 10 (blue) adults. b) Probability of extinction by step 120 against initial adult population size. Each point shows the proportion of 800 independent stochastic runs (20 parallel jobs × 40 runs) that went extinct. Labels give the percentage and number of runs that went extinct. Error bars show exact binomial 95% confidence intervals.
+
+**Checking my Diary 1 prediction**
+
+I predicted that extinction risk would be highest in small populations and approach zero as the starting population grew. I found this pattern in the HPC results. By step 120, the observed extinction proportion fell from 40.6% with 3 adults (325/800) to 6.25% with 10 (50/800), 0.125% with 30 (1/800), and 0% with 100 (0/800).
+
+**Why extinction risk fell so quickly**
+
+I interpreted this decline in terms of independent lineages. Each founding adult starts one line, and the population survives as long as any line persists. Claude used the probability generating function of the branching process to calculate the probability that one line dies out by step 120, giving $q \approx 0.742$. With $N$ founding adults, the probability that all lines die out is $q^N$. Each additional adult therefore reduces extinction risk by about 26% relative to its previous value.
+
+I compared the predictions from $q^N$ with my simulation results. The predicted risks were about 41%, 5.1%, 0.013%, and nearly zero for 3, 10, 30, and 100 adults, respectively. All four fell within their exact 95% CIs. In this model, demographic stochasticity has its greatest relative effect in small populations. Without density dependence or environmental stochasticity, fluctuations across independent lineages increasingly offset one another as the population grows, so relative deviations from the deterministic trajectory become smaller.

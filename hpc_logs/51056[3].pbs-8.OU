@@ -1,0 +1,7 @@
+Sub-job 3 of 51056[3].pbs-8 started on cx3-13-23 at Sat 28 Nov 16:40:15 GMT 2026
+iter 3 |   3 adults | 40 runs | 13 extinct at t = 120
+iter 3 |  10 adults | 40 runs |  2 extinct at t = 120
+iter 3 |  30 adults | 40 runs |  0 extinct at t = 120
+iter 3 | 100 adults | 40 runs |  0 extinct at t = 120
+Saved /rds/general/user/lz1126/home/Simulation_EvoEco/results/part 1/demographic_cluster_3.rda after 14.1 seconds
+Sub-job 3 finished at Sat 28 Nov 16:40:59 GMT 2026 with exit status 0
