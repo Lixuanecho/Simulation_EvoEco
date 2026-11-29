@@ -163,3 +163,28 @@ I predicted that extinction risk would be highest in small populations and appro
 I interpreted this decline in terms of independent lineages. Each founding adult starts one line, and the population survives as long as any line persists. Claude used the probability generating function of the branching process to calculate the probability that one line dies out by step 120, giving $q \approx 0.742$. With $N$ founding adults, the probability that all lines die out is $q^N$. Each additional adult therefore reduces extinction risk by about 26% relative to its previous value.
 
 I compared the predictions from $q^N$ with my simulation results. The predicted risks were about 41%, 5.1%, 0.013%, and nearly zero for 3, 10, 30, and 100 adults, respectively. All four fell within their exact 95% CIs. In this model, demographic stochasticity has its greatest relative effect in small populations. Without density dependence or environmental stochasticity, fluctuations across independent lineages increasingly offset one another as the population grows, so relative deviations from the deterministic trajectory become smaller.
+
+### Development_diary_4 (2026-11-29 18:43)
+
+**Started Part 2**
+
+My coding logic for this part is based on neutral theory. The community is represented by a vector of J = 100 individuals, each carrying a species label. One individual is randomly selected to die, and another is randomly selected to reproduce, with its offspring filling the vacant position. With probability ν, the offspring forms a new species; otherwise, it inherits the species identity of its parent. One generation consists of J/2 neutral steps.
+
+**Function inputs, outputs and design**
+
+- `species_abundance_octaves`: Takes a species abundance vector as input and returns a vector whose nth element represents the number of species with abundances in the interval $[2^{n-1}, 2^n)$.
+- `neutral_step`: Takes the community, ν and `next_id` as inputs and returns `list(community, next_id)`. One individual is sampled uniformly from the J individuals to die, and a parent is sampled uniformly from the remaining J−1 individuals. With probability ν, a new species is formed; otherwise, the offspring inherits the parent's species identity. The total community size J remains constant.
+- `neutral_generation`: Samples all death, parent selection and speciation events at once, but updates the community sequentially because the community state at each step may influence subsequent reproductive outcomes.
+- `simulate_run`: Takes the initial community, ν, number of generations to record, burn-in period, sampling interval and sample size as inputs, and returns `list(richness, mean_octaves)`. It simulates community dynamics generation by generation, records species richness over the first T generations (panel a), and samples the community every Δ generations after the burn-in period B to calculate the mean species abundance distribution across octaves (panel b).
+
+**Prediction for panel a**
+
+Drawing an analogy with the immigration–extinction equilibrium in island biogeography, I predict that species richness in communities starting from two extreme initial conditions will converge towards the same dynamic equilibrium. The community starting with J species will lose species through ecological drift, whereas the community starting with a single species will gain species through speciation. Both trajectories are expected to approach an equilibrium at which the expected rates of speciation and extinction are equal.
+
+**AI use**
+
+I used Claude to help me understand Hubbell's neutral theory, species abundance distributions and the concepts underlying two key functions (`species_abundance_octaves` and `neutral_step`). Claude also assisted me in drafting the forward simulation functions (`neutral_step`, `neutral_generation` and `simulate_run`), which I then revised.
+
+**Useful AI prompt**
+
+"Explain how species richness changes over time by drawing an analogy with the immigration–extinction equilibrium in island biogeography." I drew on my previous undergraduate research on island biogeography to develop this analogy.
