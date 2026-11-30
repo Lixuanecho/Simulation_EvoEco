@@ -1,0 +1,61 @@
+Tests for code/part 2/neutral_model.R  (2026-11-27 15:12:29, R version 4.3.3 (2024-02-29))
+
+--- 1. Unit tests of the building blocks ---
+PASS  init_community_max gives J different species
+PASS  init_community_min gives one species
+PASS  species_richness counts distinct species
+PASS  species_abundance is sorted from largest to smallest
+PASS  octaves: one species of abundance 1
+PASS  octaves: classes 1 | 2-3 | 4-7 | 8-15
+PASS  octaves: exact powers of two start a new class (64 -> class 7)
+PASS  octaves: total over classes equals species richness
+PASS  sum_vect pads the shorter vector with zeros
+PASS  sum_vect works with an empty vector
+PASS  octave_labels
+
+--- 2. Tests of the stochastic forward model ---
+PASS  neutral_step: the dead individual is never replaced by its own offspring
+PASS  neutral_step with nu = 0: at most one change and no new species
+PASS  neutral_step with nu = 1: a new species with the next label appears
+PASS  neutral_generation: J = 10 means exactly 5 steps (5 new labels with nu = 1)
+PASS  neutral_generation: odd J = 11 rounds 5.5 steps randomly to 5 or 6
+PASS  neutral_generation matches repeated neutral_step (means 13.925 vs 13.904)
+
+--- 3. Coalescence (stretch goal) against exact theory and the forward model ---
+PASS  coalescence_abundances: individuals add up to J (J = 100)
+PASS  coalescence: mean richness 25.77 vs exact 25.89 (J = 100, nu = 0.1)
+PASS  coalescence: octaves match the Ewens formula (largest gap 0.118 species)
+PASS  coalescence_abundances: individuals add up to J (J = 500)
+PASS  coalescence: mean richness 23.66 vs exact 23.73 (J = 500, nu = 0.01)
+PASS  coalescence: octaves match the Ewens formula (largest gap 0.101 species)
+PASS  coalescence_abundances: individuals add up to J (J = 31)
+PASS  coalescence: mean richness 21.56 vs exact 21.55 (J = 31, nu = 0.5)
+PASS  coalescence: octaves match the Ewens formula (largest gap 0.064 species)
+PASS  coalescence with nu = 0: a single species of abundance J
+PASS  coalescence with nu = 1: every individual is its own species
+PASS  time-limited coalescence matches forward runs, max start (7.48 vs 7.51)
+PASS  time-limited coalescence matches forward runs, min start (3.71 vs 3.72)
+PASS  burn-in long enough: start still matters in 0.08% of cases (J = 100, nu = 0.1)
+PASS  burn-in long enough: start still matters in 0.22% of cases (J = 100, nu = 0)
+PASS  burn-in long enough: start still matters in 0.02% of cases (J = 1000, nu = 0.01)
+
+--- 4. End-to-end tests ---
+PASS  same seed gives identical results (reproducible figure)
+PASS  a different seed gives different results
+PASS  default run: equilibrium richness 25.82 / 25.92 vs exact 25.89 (within 3%)
+PASS  richness time series starts at J and at 1
+PASS  bad input: J = 1 is rejected
+PASS  bad input: J = 10.5 is rejected
+PASS  bad input: T = 0 is rejected
+PASS  bad input: nu = 1.5 is rejected
+PASS  bad input: nu = -0.1 is rejected
+PASS  runs for J = 2, T = 5, nu = 0.5 in 0.6 s
+PASS  runs for J = 7, T = 50, nu = 0 in 0.6 s
+PASS  runs for J = 33, T = 1, nu = 0.9 in 0.6 s
+PASS  runs for J = 100, T = 200, nu = 1 in 0.7 s
+PASS  runs for J = 100, T = 3000, nu = 0.001 in 5.9 s
+PASS  runs for J = 1000, T = 200, nu = 0.01 in 6.0 s
+PASS  runs for J = 5000, T = 500, nu = 0.3 in 7.5 s
+PASS  runs for J = 100000, T = 200, nu = 0.1 in 7.6 s (uses coalescence)
+
+50 passed, 0 failed

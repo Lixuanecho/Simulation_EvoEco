@@ -188,3 +188,89 @@ I used Claude to help me understand Hubbell's neutral theory, species abundance 
 **Useful AI prompt**
 
 "Explain how species richness changes over time by drawing an analogy with the immigration–extinction equilibrium in island biogeography." I drew on my previous undergraduate research on island biogeography to develop this analogy.
+
+---
+
+### Development_diary_5 (2026-11-30 22:03)
+
+#### Part 2: Pseudocode for Coalescence Simulation
+
+**Inputs:** Community size $J$ and speciation probability $\nu$.
+
+**a)** Initialise `lineages` as a vector of length $J$ containing only ones.
+
+**b)** Pre-allocate a zero-filled vector `abundances` of length $J$ and set the species counter $S=0$.
+
+**c)** Set the number of active lineages $N=J$ and the number of events $m=J-1$.
+
+**d)** Calculate the conditional speciation probability for $n=J,\ldots,2$:
+
+$$
+q_n=\frac{\nu}{\nu+(1-\nu)\frac{n-1}{J-1}}
+$$
+
+For $\nu<1$, this is equivalent to the lecture formula:
+
+$$
+q_n=\frac{\theta}{\theta+n-1},
+\qquad \theta=\frac{\nu(J-1)}{1-\nu}
+$$
+
+**e)** Pre-generate a random lineage index $j_k$ for each event, where $n_k=J-k+1$:
+
+$$
+j_k=\lfloor U_{1,k}n_k\rfloor+1
+$$
+
+**f)** Pre-generate a partner index $i_k\neq j_k$:
+
+$$
+i'_k=\lfloor U_{2,k}(n_k-1)\rfloor+1,
+\qquad i_k=i'_k+\mathbf{1}(i'_k\geq j_k)
+$$
+
+**g)** Pre-generate the event type $X_k=\mathbf{1}(U_{3,k}<q_{n_k})$, where all $U$ are independent uniform random draws on $(0,1)$.
+
+**h)** For each event $k=1,\ldots,m$, set $j=j_k$ and $i=i_k$:
+
+- If $X_k=1$ (speciation), increase $S$ by one and record `lineages[j]` in `abundances[S]`.
+- If $X_k=0$ (coalescence), merge the two lineages:
+
+  $$
+  \mathrm{lineages}[i]\leftarrow
+  \mathrm{lineages}[i]+\mathrm{lineages}[j]
+  $$
+
+**i)** Replace the selected lineage with the last active lineage: `lineages[j] <- lineages[N]`.
+
+**j)** Set $N\leftarrow N-1$. Only the first $N$ entries remain active.
+
+**k)** Repeat (h)–(j) until $N=1$.
+
+**l)** Increase $S$ by one and record the final lineage in `abundances[S]`.
+
+**m)** END: Return the first $S$ species abundances in descending order, satisfying $\sum_{s=1}^{S}A_s=J$.
+
+---
+
+#### Part 2: Function testing and model validation
+
+See `code/part 2/test_neutral_model.R` for the full code.
+
+* Each function is unit-tested against known inputs and expected outputs, including edge cases.
+* Abundance conservation is checked throughout both simulations: community size remains constant in the forward simulation, while the combined abundance of active lineages and recorded species remains equal to \(J\) in the coalescence simulation.
+* Simulated species richness and octave-binned abundance distributions are compared with theoretical expectations, including the Ewens sampling formula.
+* Coalescence results are compared with forward simulations to check that the two agree statistically.
+
+#### Part 2: Predictions
+
+* Panel a: See Diary 4 for predictions. Based on neutral theory, the mean equilibrium species richness was predicted to be approximately 25.89 for $J = 100$ and $\nu = 0.1$ (calculated analytically from the Ewens sampling formula).
+* Panel b: A right-skewed species abundance distribution was expected, with many rare species and few abundant species, along with statistical agreement between the forward simulations and the coalescence predictions.
+
+**AI use**
+
+I used ChatGPT to understand coalescence theory, conditional probability and geometric distributions, and to help interpret pseudocode and design tests. I then implemented the algorithm based on classroom pseudocode and validated it using boundary conditions, abundance conservation, theoretical expectations and forward simulations.
+
+**Useful AI prompt**
+
+Explain the conditional probabilities in the coalescence algorithm and why geometric waiting times can be omitted when simulating equilibrium species abundances.
