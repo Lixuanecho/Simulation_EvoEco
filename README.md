@@ -274,3 +274,59 @@ I used ChatGPT to understand coalescence theory, conditional probability and geo
 **Useful AI prompt**
 
 Explain the conditional probabilities in the coalescence algorithm and why geometric waiting times can be omitted when simulating equilibrium species abundances.
+
+---
+
+### Development_diary_6 (2026-12-02 22:24)
+
+**Revisiting the coalescence pseudocode from Diary 5**
+
+1. Each individual in the sample starts as its own lineage.
+2. Working backward in time, at each step pick one of the n active lineages uniformly at random. This represents the most recent death at that lineage's site.
+3. With probability ν, the individual that replaced the dead one is the founder of a new species. The lineage ends, and all the sample individuals it carries form one species.
+4. With probability 1 − ν, draw the parent's location from the same dispersal kernel as in the forward model and move the lineage there. If another lineage already occupies that site, the two coalesce.
+5. Once all lineages have ended, each cluster of sample individuals sharing a lineage is one species, and its size is that species' abundance. This gives the sample's species abundance distribution (SAD).
+
+Reference - Rosindell, J., Wong, Y. and Etienne, R.S., 2008. A coalescence approach to spatial neutral ecology. *Ecological Informatics*, *3*(3), pp.259-271.
+
+**Part 2 design decisions and changes since Diary 5**
+
+In the coalescence simulation for panel a, I used the same lineage history for both initial conditions. I only distinguished between the two starting conditions when I traced the lineages back to generation 0: for the maximum-richness starting condition, each remaining lineage contributes one species; for the minimum-richness starting condition, all remaining lineages together contribute just one species. A single coalescence simulation can therefore give a richness estimate for each starting condition.
+
+Burn-in choice：
+
+I decided to use the coalescence model to estimate the burn-in period. My understanding of the question that burn-in addresses is: **When sampling begins, how likely is it that the initial conditions can still affect the results? I therefore needed to choose a fairly conservative value. My final choice was 5 SD above the mean**. 
+
+Compared with adding 3 SD, waiting another 25 generations reduces the probability that the initial conditions could still affect the results from about **1/100** to about **1/1,500**.
+
+| Burn-in rule | Generations to wait before sampling | Probability that at least two lineages can still be traced back to generation 0 |
+|---|---|---|
+| Mean time only | 43 generations | 41.17% |
+| Mean time + 3 SD | 81 generations | 1.01% |
+| Mean time + 5 SD | 106 generations | 0.068% |
+
+---
+
+**Workflow review of Part 2：**
+
+For Part 2, I broke the assignment down into panel a, panel b and the stretch goal. After working through the underlying mathematics and biology, I wrote the code and then added tests for edge cases. When the tests revealed a problem, I revised the plotting code. I’ll follow the same workflow for Part 3.
+
+**Part 3 – Narrowing down my research question**
+
+For Part 3, I will use a neutral community model to test how fragmentation per se affects the rate of extinction debt repayment. The model will compare one large patch with several small, isolated patches of the same combined area. Starting immediately after habitat loss, I will track changes in species richness at both the patch and landscape scales. Based on the literature, I have two predictions.
+
+1. Patch scale (α diversity). Stronger ecological drift in smaller patches may cause species to disappear locally sooner. I therefore expect mean species richness per patch to decline faster in the fragmented landscape than in the single large patch.
+2. Landscape scale (γ diversity). A species that disappears from one patch may still survive in another. If different patches retain different species, I expect total species richness across the fragmented landscape to decline more slowly over the longer term than in the single large patch.
+
+Reference
+- Thompson, S.E., Chisholm, R.A. and Rosindell, J., 2019. Characterising extinction debt following habitat fragmentation using neutral theory. *Ecology letters*, *22*(12), pp.2087-2096.
+- Tilman, D., May, R.M., Lehman, C.L. and Nowak, M.A. (1994) 'Habitat destruction and the extinction debt', *Nature*, 371(6492), pp. 65–66.
+- Fahrig, L. (2017) 'Ecological responses to habitat fragmentation per se', *Annual Review of Ecology, Evolution, and Systematics*, 48, pp. 1–23.
+
+**AI use**
+
+I used ChatGPT to help me find recent papers on habitat fragmentation and extinction debt and identify potential research gaps.
+
+**Useful AI prompt**
+
+Search Google Scholar for the most recent studies and highly cited foundational papers on habitat fragmentation and extinction debt.
