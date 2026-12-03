@@ -330,3 +330,57 @@ I used ChatGPT to help me find recent papers on habitat fragmentation and extinc
 **Useful AI prompt**
 
 Search Google Scholar for the most recent studies and highly cited foundational papers on habitat fragmentation and extinction debt.
+
+### Development_diary_7 (2026-12-03 22:53)
+
+### Part 3: Experimental Design Decisions
+
+**Question**
+
+With the total amount of habitat held constant, does simply cutting the habitat into pieces (i.e., fragmentation per se; Fahrig 2017) change how quickly the extinction debt is paid off? 
+
+Initial hypothesis: what fragmentation per se changes is where species loss stops.
+
+**Model**
+
+A closed neutral model. At each step, one individual dies at random, and the vacancy is filled by the offspring of another individual. The parent comes from the same fragment with probability 1 − m, and from a different fragment with probability m.
+
+- Why a neutral model: no species is better or worse than any other, so who reproduces and who dies is purely down to chance. Any difference between the experiments can therefore only come from how the habitat is divided, not from species traits.
+
+- Why a closed model: no new species arise after habitat loss, so species can only be lost, never gained. The whole decline is the debt being paid off.
+
+- One generation = J/2 death–birth events: each event involves two individuals (one dies, one acts as the parent), so over J/2 events each individual is involved once on average.
+
+---
+
+**Initial community**
+
+5,000 individuals, with a few very common species and most species very rare, similar to a real forest. θ₀ controls how species-rich the original community is. I use θ₀ = 10 and 40 (one species-poor, one species-rich) to test whether the conclusions depend on initial richness.
+
+**Three experiments:**
+
+J individuals are kept at random (as if most of a forest had been cut down and the surviving trees were a random subset). My initial plan is to keep them in three ways:
+
+- Experiment 1: kept as one continuous block. This is the control.
+- Experiment 2: cut into k fragments that are completely isolated from one another. This adds fragmentation per se on top of habitat loss.
+- Experiment 3: cut into k fragments with migration probability m. This tests whether connectivity can offset fragmentation.
+
+**Metrics to be used**
+
+Track both γ (how many species remain in the whole landscape) and α (how many species remain in each fragment, on average). Fragmentation may make each fragment lose species faster, yet allow the landscape as a whole to keep more species.
+
+Half-life t½: the number of generations it takes, from the moment the habitat is destroyed, for the number of species to fall by half.
+
+**Thoughts on figure design:**
+
+- Use a logarithmic x-axis: 0, 1, 10, 10², 10³, 10⁴. This way, the first few generations and timescales of 10,000 generations can be compared in the same figure.
+
+- Use shaded bands to show the uncertainty range, to enhance the reliability of the results.
+
+**Next step:**  
+
+Start writing code based on these ideas.
+
+**AI use**
+
+I asked Claude to explain, in intuitive and concrete terms, what γ, α and t½ represent. When I was reading the literature (the same reference as in Diary 6), Claude first translated the paper into a side-by-side format, with the English original on the left and Chinese on the right, to help me skim the information quickly. When I came across concepts I didn't understand, Claude explained specifically what biological information these results could tell me. This supported my understanding and decision-making.
