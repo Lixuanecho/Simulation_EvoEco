@@ -384,3 +384,44 @@ Start writing code based on these ideas.
 **AI use**
 
 I asked Claude to explain, in intuitive and concrete terms, what γ, α and t½ represent. When I was reading the literature (the same reference as in Diary 6), Claude first translated the paper into a side-by-side format, with the English original on the left and Chinese on the right, to help me skim the information quickly. When I came across concepts I didn't understand, Claude explained specifically what biological information these results could tell me. This supported my understanding and decision-making.
+
+---
+### Development_diary_8 (2026-12-05 21:00)
+
+#### Review and corrections of Diaries 6 & 7
+
+1. For consistency, the term "patch" will be replaced with "fragment", so that it contrasts with "landscape": fragment scale (α diversity) vs landscape scale (γ diversity).
+2. The prediction in Diary 6 will be replaced by the design in this diary entry. Building on the original metrics, this diary extends the model itself. The research questions have been expanded to a more comprehensive scope.
+3. The research questions have been expanded on the basis of the "Three experiments" section of Diary 7.
+
+---
+
+#### Part 3: Model design and code writing
+
+After reading the references, my preliminary ideas for the questions I want the model to answer are as follows:
+
+1. Under the one-remnant design, at what rate is the extinction debt paid off? And how do different values of θ₀ affect the timescale of the extinction debt (calculated in units of half-life)?
+2. If the habitat remaining after habitat loss is divided into k fragments, what effect do different values of k have on species richness over a timescale of generations? Do the results of simulating the model match the calculated Ewens expectations?
+3. Connectivity is defined as the number of individuals immigrating into each fragment per generation. Under different dispersal scenarios (none, 0.05, 0.5, 5), what changes occur in species richness across the landscape as a whole? In addition, take a snapshot and use it to assess the direction in which different dispersal scenarios and values of k change diversity at the fragment scale (α diversity) and at the landscape scale (γ diversity).
+
+The design of the figures in the Results will also be based on the questions above. For the pseudocode of the design, see tomorrow's diary entry.
+
+#### Part 3: Predicted results
+
+- The more diverse a community is initially, the faster it loses species in proportional terms.
+- Simulated species richness should be broadly consistent with the Ewens expectation.
+- Because this is a closed system, species richness will increasingly converge and may eventually even fall to a single species.
+- Fragmentation will accelerate the rate of species loss at the fragment scale.
+- With stronger connectivity, dispersal can increase the number of species in each fragment, but fragments will become increasingly similar to one another, and overall species richness will decline.
+
+**Next step**
+
+The assignment requires us to "specify a stochastic individual based simulation model", but my design consists of a neutral community model + a closed model + random loss, and it does not involve random population fluctuations. Tomorrow, through rigorous logical design, I will consider whether this part meets the requirements.
+
+In my design, individuals do not differ from one another in any way other than species and location, and they have no states that change over their lifetime (age, size, resources).
+
+The reasons for excluding speciation also need further thought with reference to the literature, to establish whether my justification is reasonable.
+
+**AI use**
+
+Claude helped me organise the points of agreement and the basic background knowledge in the conclusions of the relevant papers I had downloaded, and clearly explained the biological principles involved in extinction debt. I now have a deeper understanding of the habitat loss model I am going to design.
