@@ -425,3 +425,30 @@ The reasons for excluding speciation also need further thought with reference to
 **AI use**
 
 Claude helped me organise the points of agreement and the basic background knowledge in the conclusions of the relevant papers I had downloaded, and clearly explained the biological principles involved in extinction debt. I now have a deeper understanding of the habitat loss model I am going to design.
+
+---
+
+### Development_diary_9 (2026-12-06 23:52)
+
+#### Review and corrections of Diary 8
+
+The Part 3 model is a stochastic individual-based model, and the judgement in Diary 8 was wrong. Randomness enters at four points: (1) whether each individual survives habitat loss, and which fragment it ends up in; (2) which individual dies; (3) whether the parent is local (1 − m) or an immigrant (m); and (4) which individual is chosen as the parent. 
+
+My earlier mistake was to confuse the individual with the community: individuals themselves do not change, but the set of individuals that makes up the community changes all the time. Closing the landscape removes immigration from outside and speciation, which leaves ecological drift as the only process. Rather than removing randomness, this makes random fluctuation the only driver of change.
+
+
+The reason for excluding speciation: if the speciation rate (ν) were still applied after habitat loss, new species would keep appearing out of nowhere in the small fragments and would offset the extinctions that should occur. Only by setting ν_post = 0, so that ecological drift is the only process left in the remnant, does the measured t½ reflect the rate at which the extinction debt is paid off.
+
+
+
+#### Part 3: Model design (based on `neutral_model.R` from Part 2)
+
+1. The zero-sum neutral step from Part 2 is kept: one individual dies and is replaced by the offspring of another individual, and this offspring becomes a new species with probability ν (ν = 0 after habitat loss). In Part 3 this step takes place inside each of the k fragments, and with probability m the parent of the new individual comes from another fragment.
+2. The burn-in is removed. Instead, Part 2's `coalescence_abundances()` is used to draw the pre-loss landscape directly at equilibrium.
+3. Part 2's `coalescence_probs()` is used to run the coalescent, which checks the results of the forward individual-based simulation. If the two independent methods agree, the simulation and the calculations are implemented correctly.
+
+**AI use**
+
+Claude helped me calculate the effect of including speciation (ν) on the model itself: "Retaining ν = θ₀/(J₀ − 1 + θ₀) after loss lengthened t½ by a third at J = 500, θ₀ = 10." To make the rate at which the extinction debt is paid off clearer, I removed speciation from the post-loss model.
+
+---
