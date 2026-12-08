@@ -452,3 +452,69 @@ The reason for excluding speciation: if the speciation rate (ν) were still appl
 Claude helped me calculate the effect of including speciation (ν) on the model itself: "Retaining ν = θ₀/(J₀ − 1 + θ₀) after loss lengthened t½ by a third at J = 500, θ₀ = 10." To make the rate at which the extinction debt is paid off clearer, I removed speciation from the post-loss model.
 
 ---
+
+### Development_diary_10 (2026-12-08 01:50)
+ 
+#### Part 3 code design
+ 
+The simulations in Part 3 are inspired by Thompson et al. (2019). My extension changes the question from how much is owed to how quickly it is paid off, focusing on the time course of species loss.
+ 
+The experiments in Part 3 map onto different parts of their framework. Experiment 1 varies J, the number of individuals in the remaining habitat, which corresponds to what they call "effective area". Experiment 2 holds J fixed and increases the number of fragments k from 1 to 100. This corresponds to their clustered landscapes. Experiment 3 varies the dispersal rate m between fragments. This rate is equivalent to effective connectivity.
+ 
+**Input parameters**
+ 
+- pre-loss community size (J0)
+- retained community size (J)
+- number of fragments (k)
+- dispersal probability (m)
+- pre-loss fundamental biodiversity number (θ0)
+- post-loss speciation probability (ν_post)
+- recording generations (record_gens)
+ 
+**Pseudocode for forward simulation of the neutral model after habitat loss**
+ 
+- **a)** Calculate $\nu_{\text{pre}} = \theta_0/(J_0 - 1 + \theta_0)$ (inverse of $\theta = \nu(J_0 - 1)/(1 - \nu)$).
+- **b)** Set `abundances <- coalescence_abundances(J0, ν_pre)`.
+- **c)** Initialise a vector `community` of length $J_0$ holding `abundances[s]` copies of species $s$, in random order.
+- **d)** Keep $J$ individuals of `community`, drawn at random without replacement. Set $N_f = J/k$; positions $(f - 1)N_f + 1$ to $fN_f$ form fragment $f$.
+- **e)** Initialise $g = 0$; record $\gamma$ (number of species in `community`) and $\alpha$ (mean number of species per fragment).
+- **f)** Choose a dying position $d$ uniformly at random.
+- **g)** Choose a parent position $p$ uniformly from the other $N_f - 1$ positions in the fragment of $d$.
+- **h)** If $k > 1$, pick `randnum` $\sim U(0, 1)$; if `randnum` $< m$, instead choose $p$ uniformly from the $(k - 1)N_f$ positions in other fragments.
+- **i)** Pick a new `randnum` $\sim U(0, 1)$; if `randnum` $< \nu_{\text{post}}$, assign a new species to `community[d]`; otherwise set `community[d] <- community[p]`.
+- **j)** Repeat (f)–(i) $J/2$ times (one generation; for odd $J$, rounded up or down with probability 1/2), then set $g \leftarrow g + 1$.
+- **k)** If $g \in$ `record_gens`, record $\gamma$ and $\alpha$.
+- **l)** If $g <$ `max(record_gens)`, repeat from (f) to here.
+- **m)** END: $\gamma$ and $\alpha$ at each recording generation are stored in `out`.
+ 
+**Explanation:**
+ 
+- (a)–(c): The pre-loss community is generated using the coalescent algorithm from the lecture.
+- (f)–(i): Following the neutral model rules from the lecture, an individual dies and the vacancy is filled either by the offspring of another individual or, with probability ν, by a new species.
+- (j): One generation equals J/2 steps.
+- Additions beyond the lecture notes: (d) habitat loss and division into equal-sized fragments; (h) dispersal between fragments (Wright's island model).
+ 
+**Pseudocode of the coalescence test for isolated fragments (m = 0)**
+ 
+- **a)** Set $N_f = J/k$. For $n = N_f, \dots, 2$ lineages, calculate the per-death probability of an event (coalescence or speciation) in a fragment and the probability that an event is speciation (Part 2 `coalescence_probs`).
+- **b)** For fragment $f$, cumulatively sum geometric waiting times (in deaths) backwards in time to give `event_time` for each of the $N_f - 1$ events; classify each event as speciation with the probability from (a).
+- **c)** For each interval $\Delta t$ between successive `record_gens`, draw the deaths in fragment $f$ from $\text{Binomial}(\Delta t \cdot J/2,\ N_f/J)$; cumulatively sum them to give `local_steps` for each $t \in$ `record_gens`.
+- **d)** Set `done` = number of events with `event_time` $\le$ `local_steps`, `remain` = $N_f - \text{done}$ and `n_spec` = number of speciation events among the first `done` events.
+- **e)** Set $\alpha_f = n_{\text{spec}} + S(\text{remain})$, where $S(n) = \sum_{i=0}^{n-1} \frac{\theta_0}{\theta_0 + i}$ is the Ewens expected richness of $n$ lineages.
+- **f)** Repeat (b)–(e) for every fragment; set $\gamma = \sum_f n_{\text{spec}} + S\left(\sum_f \text{remain}\right)$ and $\alpha = \text{mean}(\alpha_f)$.
+- **g)** Repeat (b)–(f) `n_reps` times; average $\gamma$ and $\alpha$.
+- **h)** END: predicted $\gamma$ and $\alpha$ at each $t \in$ `record_gens` are stored in a matrix.
+ 
+**Explanation:**
+ 
+- Adapted from the lecture notes (speciation $\nu$, coalescence $(1-\nu)(N-1)/(J-1)$): here $J$ becomes the fragment size $N_f$, $\nu$ becomes $\nu_{\text{post}}$, and each death hits one of the $n$ lineages with probability $n/N_f$.
+- The algorithm in the lecture notes traces back until only one lineage remains, which yields the equilibrium state.
+- This study traces back only to the moment of habitat loss. We therefore first draw the number of deaths in the fragment during this period from a binomial distribution, and then determine which events occurred before that point.
+- (e)–(f): The remaining lineages are a random sample of the pre-loss community, so the expected number of species is calculated with the Ewens sampling formula.
+ 
+**AI use**
+ 
+The pseudocode was written with help from Claude, using the coalescence algorithm in the lecture slides as a reference. After I had made the design decisions, I wrote the tests and the figure styling with help from Claude.
+ 
+---
+ 
