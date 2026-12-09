@@ -388,6 +388,7 @@ plot_part2 <- function(res, file) {
        xlab = "Time (generations)", ylab = "Species richness",
        xaxs = "i", yaxs = if (log_y) "r" else "i", yaxt = "n")
   axis(2, at = axTicks(2), labels = nice_labels(axTicks(2)))
+  mtext("a)", side = 2, line = 3.4, at = grconvertY(1, "npc", "user"), las = 1, adj = 0, padj = -0.2, font = 2, cex = 1.1) 
   if (plan$forward_b && plan$burn_in <= res$duration) {
     abline(v = plan$burn_in, col = "grey55", lty = 3)
   }
@@ -426,6 +427,7 @@ plot_part2 <- function(res, file) {
                   space = c(0, 0.5), xlab = "", ylab = "Mean number of species",
                   axes = FALSE)
   axis(2, at = axTicks(2), labels = nice_labels(axTicks(2)))
+  mtext("b)", side = 2, line = 3.4, at = grconvertY(1, "npc", "user"), las = 1, adj = 0, padj = -0.2, font = 2, cex = 1.1) 
   mtext("Abundance (individuals per species)", side = 1,
         line = if (many) 3.6 else 2.6)
   centres <- if (is.matrix(mids)) colMeans(mids) else mids
