@@ -15,7 +15,7 @@
 # Input:  results/part 1/panel_b_extinction.csv, made by panel_b_extinction.R
 #         from the 20 demographic_cluster_*.rda files (rebuilt here if it is
 #         missing or older than any of those files, e.g. after a new HPC run)
-# Output: results/part 1 figures/panel_b.pdf and panel_b.png (5 x 5 in, PNG at 300 dpi)
+# Output: results/part 1 figures/panel_b.pdf
 # Base R only -- no packages needed.
 # =============================================================================
 
@@ -207,9 +207,4 @@ pdf(file.path(figure_dir, "panel_b.pdf"), width = panel_size, height = panel_siz
 plot_panel_b(ext, simulation_length)
 invisible(dev.off())
 
-png(file.path(figure_dir, "panel_b.png"), width = panel_size, height = panel_size,
-    units = "in", res = 300)
-plot_panel_b(ext, simulation_length)
-invisible(dev.off())
-
-cat("Saved panel_b.pdf and panel_b.png in", figure_dir, "\n")
+cat("Saved panel_b.pdf in", figure_dir, "\n")

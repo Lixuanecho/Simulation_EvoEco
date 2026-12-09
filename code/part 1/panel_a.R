@@ -1,5 +1,5 @@
 # =============================================================================
-# panel_a.R  --  Figure panel a (local run, no HPC needed)
+# panel_a.R  --  Figure panel a (local run)
 #
 # Time series of total population size (log scale) over 24 time steps:
 #   red  = start with 100 adults, blue = start with 10 adults
@@ -10,7 +10,7 @@
 #   Rscript "code/part 1/panel_a.R"        (terminal), or
 #   source("code/part 1/panel_a.R")        (R/RStudio, working dir = project root)
 # Output (saved automatically; missing folders are created):
-#   results/part 1 figures/panel_a.pdf and panel_a.png (5 x 5 in, PNG at 300 dpi)
+#   results/part 1 figures/panel_a.pdf
 #   results/part 1/panel_a_data.rda
 # Base R only -- no packages needed.
 # =============================================================================
@@ -193,10 +193,5 @@ pdf(file.path(figure_dir, "panel_a.pdf"), width = panel_size, height = panel_siz
 draw_panel_a()
 invisible(dev.off())
 
-png(file.path(figure_dir, "panel_a.png"), width = panel_size, height = panel_size,
-    units = "in", res = 300)
-draw_panel_a()
-invisible(dev.off())
-
-cat("Saved panel_a.pdf and panel_a.png in", figure_dir, "\n")
+cat("Saved panel_a.pdf in", figure_dir, "\n")
 cat("Saved panel_a_data.rda in", data_dir, "\n")

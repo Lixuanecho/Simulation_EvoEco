@@ -8,12 +8,11 @@
 # from the cluster into results/part 1/:
 #   Rscript "code/part 1/panel_b_extinction.R"
 # Output: results/part 1/panel_b_extinction.csv and panel_b_extinction.rda
-# (panel_b.R also runs this script automatically if the .csv file is missing)
 # =============================================================================
 
 rm(list = ls())
 
-# ---- Project paths (everything is relative to the project root) -------------
+# ---- Project paths ----------------------------------------------------------
 # The project root is the folder that contains code/ and results/. It is found
 # by walking up from the working directory, so the script also works when it
 # is started from a sub-folder of the project (e.g. code/part 1).
@@ -32,7 +31,6 @@ find_project_root <- function(marker) {
 root     <- find_project_root(file.path("code", "part 1", "panel_b_extinction.R"))
 data_dir <- file.path(root, "results", "part 1")   # cluster results in, summary out
 
-# Only the cluster files directly in results/part 1/ are read (not local_test/).
 files <- list.files(data_dir, pattern = "^demographic_cluster_[0-9]+\\.rda$",
                     full.names = TRUE)
 if (length(files) == 0) stop("No demographic_cluster_*.rda files in ", data_dir)
@@ -42,7 +40,7 @@ n_runs    <- NULL
 n_extinct <- NULL
 for (f in files) {
   job <- new.env()
-  load(f, envir = job)                    # results, initial_sizes, ...
+  load(f, envir = job)
   if (is.null(n_runs)) {
     sizes     <- job$initial_sizes
     n_runs    <- numeric(length(sizes))

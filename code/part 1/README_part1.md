@@ -111,6 +111,6 @@ Rscript "code/part 1/demographic_cluster.R"
 ### Outputs
 | Folder | Files |
 |---|---|
-| `results/part 1 figures/` | `figure_part1.pdf`, `figure_part1.png` (both panels), `panel_a.pdf`, `panel_a.png`, `panel_b.pdf`, `panel_b.png` |
+| `results/part 1 figures/` | `figure_part1.pdf`, `figure_part1.png` (both panels; the PNG is shown in README.md), `panel_a.pdf`, `panel_b.pdf` |
 | `results/part 1/` | `demographic_cluster_1.rda` ... `demographic_cluster_20.rda` (HPC), `panel_a_data.rda`, `panel_b_extinction.csv`, `panel_b_extinction.rda` |
 | `hpc_logs/` | `51056[<index>].pbs-8.OU` and `.ER`: stdout and stderr of 3 sample sub-jobs (1-3) of the 28 Nov run that made the current `.rda` files (PBS names them like this because the job script sends its logs to a folder). `demographic.o3055172.<index>` and `demographic.e3055172.<index>`: 3 sample sub-jobs of an earlier run on 23 Nov. |

@@ -2,26 +2,21 @@
 # demographic_cluster.R  --  stochastic simulations for figure panel b (HPC)
 #
 # One array sub-job = 40 stochastic runs for EACH of 4 initial sizes
-# (3, 10, 30, 100 adults), 120 time steps per run.
+# (3, 10, 30, 100 adults).
 # Submitted as 20 sub-jobs (#PBS -J 1-20)  ->  20 x 40 x 4 = 3200 runs.
 #
-# Run from the project root (the Simulation_EvoEco folder). On the cluster,
-# run_demographic_cluster.sh does this. Local test (no cluster):
+# Run from the project root. On the cluster, run_demographic_cluster.sh does this. 
+# Local test:
 #   Rscript "code/part 1/demographic_cluster.R"                    # iter = 1
 #   PBS_ARRAY_INDEX=2 Rscript "code/part 1/demographic_cluster.R"  # pretend to be sub-job 2
 # Output: results/part 1/demographic_cluster_<iter>.rda
-#   A local test without PBS_ARRAY_INDEX is saved in results/part 1/local_test/
-#   instead, so it can never overwrite the files that came from the cluster.
+#   A local test without PBS_ARRAY_INDEX is saved in results/part 1/local_test/ instead.
 # =============================================================================
 
-# 1. Clear the workspace and turn off graphics
 rm(list = ls())
 graphics.off()
 
-# ---- Project paths (everything is relative to the project root) -------------
-# The project root is the folder that contains code/ and results/. It is found
-# by walking up from the working directory, so the script also works when it
-# is started from a sub-folder of the project (e.g. code/part 1).
+# ---- Project paths ----------------------------------------------------------
 find_project_root <- function(marker) {
   dir <- normalizePath(getwd(), winslash = "/")
   while (!file.exists(file.path(dir, marker))) {
@@ -38,27 +33,26 @@ root     <- find_project_root(file.path("code", "part 1", "demographic_cluster.R
 code_dir <- file.path(root, "code", "part 1")
 data_dir <- file.path(root, "results", "part 1")   # one .rda file per sub-job
 
-# 2. Load the model functions (Demographic.R also defines sum_vect())
+# 1. Load the model functions
 source(file.path(code_dir, "Demographic.R"))
 
-# 3. Read in the job number from the cluster
+# 2. Read in the job number from the cluster
 iter <- as.numeric(Sys.getenv("PBS_ARRAY_INDEX"))
 local_test <- is.na(iter)
-if (local_test) {            # not running on the cluster -> local test
+if (local_test) {
   iter <- 1
   cat("PBS_ARRAY_INDEX not set: local test with iter = 1\n")
 }
 
-# 4. A different random seed for every parallel simulation
+# 3. A different random seed for every parallel simulation
 set.seed(iter)
 
-# 5. Output file name ends with iter, so sub-jobs never overwrite each other.
-#    A local test goes to its own folder, so it never replaces cluster results.
+# 4. Output file name ends with iter, so sub-jobs never overwrite each other.
 out_dir  <- if (local_test) file.path(data_dir, "local_test") else data_dir
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 filename <- file.path(out_dir, paste0("demographic_cluster_", iter, ".rda"))
 
-# ---- Model specification (from the brief) -----------------------------------
+# ---- Model specification ---------------------------------------------------
 growth_matrix <- matrix(c(0.1, 0.0, 0.0,  0.0,
                           0.5, 0.4, 0.0,  0.0,
                           0.0, 0.4, 0.7,  0.0,
@@ -73,10 +67,10 @@ clutch_distribution <- c(0.06, 0.08, 0.13, 0.15, 0.16, 0.18, 0.15, 0.06, 0.03)
 
 # ---- Simulation settings ----------------------------------------------------
 initial_sizes     <- c(3, 10, 30, 100)   # initial number of adults
-n_simulations     <- 40                  # runs per initial size in this sub-job
+n_simulations     <- 40
 simulation_length <- 120
 
-# 6. Run the simulations, appending each time series to the results list:
+# 5. Run the simulations, appending each time series to the results list:
 #    results$adults_3[[j]] is the time series (length 121) of run j, etc.
 results <- vector("list", length(initial_sizes))
 names(results) <- paste0("adults_", initial_sizes)
@@ -99,7 +93,7 @@ for (i in seq_along(initial_sizes)) {
 }
 run_time <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
 
-# 7. Save the results list (plus the settings) to an RDA file
+# 6. Save the results list to an RDA file
 save(results, initial_sizes, n_simulations, simulation_length, iter, run_time,
      file = filename)
 cat(sprintf("Saved %s after %.1f seconds\n", filename, run_time))
