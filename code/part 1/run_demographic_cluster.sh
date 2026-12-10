@@ -19,7 +19,7 @@
 # Check progress with: qstat -u $USER -t
 #
 # Where things are saved (all relative to the project root):
-#   results/part 1/demographic_cluster_<iter>.rda   saved by the R script
+#   results/part 1/raw/demographic_cluster_<iter>.rda   saved by the R script
 #   hpc_logs/<jobid>[<index>].<server>.OU            stdout of each sub-job
 #   hpc_logs/<jobid>[<index>].<server>.ER            stderr of each sub-job
 # The two "#PBS -o / -e hpc_logs/" lines above send the PBS logs to hpc_logs/.
@@ -45,7 +45,7 @@ if [ ! -f "code/part 1/demographic_cluster.R" ]; then
   exit 1
 fi
 
-# The R script saves its result straight into results/part 1/, so no mv step
+# The R script saves its result straight into results/part 1/raw/, so no mv step
 # is needed.
 Rscript --vanilla "code/part 1/demographic_cluster.R"
 status=$?

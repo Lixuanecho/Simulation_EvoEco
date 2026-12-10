@@ -1,98 +1,99 @@
-# CMEE 2024 HPC exercises R code provided 
-# Stochastic and deterministic demographic model
+# =============================================================================
+# demographic_cluster.R  --  stochastic simulations for figure panel b (HPC)
+#
+# One array sub-job = 40 stochastic runs for EACH of 4 initial sizes
+# (3, 10, 30, 100 adults).
+# Submitted as 20 sub-jobs (#PBS -J 1-20)  ->  20 x 40 x 4 = 3200 runs.
+#
+# Run from the project root. On the cluster, run_demographic_cluster.sh does this. 
+# Local test:
+#   Rscript "code/part 1/demographic_cluster.R"                    # iter = 1
+#   PBS_ARRAY_INDEX=2 Rscript "code/part 1/demographic_cluster.R"  # pretend to be sub-job 2
+# Output: results/part 1/raw/demographic_cluster_<iter>.rda
+#   A local test without PBS_ARRAY_INDEX is saved in results/part 1/local_test/ instead.
+# =============================================================================
 
-deterministic_step <- function(state,projection_matrix){
-  new_state = projection_matrix %*% state
-  return(new_state)
-}
+rm(list = ls())
+graphics.off()
 
-deterministic_simulation <- function(initial_state,projection_matrix,simulation_length){
-  population_size <- numeric(simulation_length + 1) # list as long as sim length + 1 
-  population_size[1] <- sum(initial_state) # first value = sum initial state
-  for (i in 1:simulation_length) { 
-    initial_state <- deterministic_step(initial_state, projection_matrix) # step through
-    population_size[i + 1] <- sum(initial_state) # add to index
-  }
-  return(population_size)
-}
-
-multinomial <- function(pool, probs) {
-  if (sum(probs) > 1 + sqrt(.Machine$double.eps)) { # check probability (floating-point tolerance)
-    stop("Sum of probabilities is greater than 1")
-  }
-  death = max(0, 1 - sum(probs)) # death prob (never negative)
-  probd = c(probs, death) # merge them
-  x = as.vector(rmultinom(n=1, pool, probd)) # sample one draw
-  return(x[1:length(probs)])
-}
-
-sum_vect <- function(x, y) { # add two vectors element-wise, padding the shorter one with zeros
-  n <- max(length(x), length(y))
-  c(x, rep(0, n - length(x))) + c(y, rep(0, n - length(y)))
-}
-
-survival_maturation <- function(state,growth_matrix){
-  new_state <- rep(0, length(state)) # 1. new population state
-  for (i in 1:length(state)){
-    current_individuals <- state[i] # 2.1 individuals in life stage i
-    transition_probs <- growth_matrix[,i] # 2.2 initialise probabilities from matrix
-    individuals_count <- multinomial(current_individuals, transition_probs) # 2.2 individuals that remain in stage i
-    new_state <- sum_vect(new_state, individuals_count)
-  }
-  return(new_state) # 3. return new_state
-}
-
-random_draw <- function(probability_distribution) {
-  draw <- sample(1:length(probability_distribution), size = 1, prob = probability_distribution, replace = TRUE)
-  return(draw)
-}
-
-stochastic_recruitment <- function(reproduction_matrix,clutch_distribution){
-  recruitment_rate <- reproduction_matrix[1, ncol(reproduction_matrix)] # get recruitment rate
-  expected_clutch_size <- sum(clutch_distribution * (1:length(clutch_distribution))) # get mean clutch size
-  recruitment_probability <- recruitment_rate / expected_clutch_size # recruitment probability
-  if (recruitment_probability > 1) { # check probability
-    stop("Inconsistency in model parameters: Recruitment probability cannot exceed 1.") 
-  }
-  return(recruitment_probability)
-}
-
-offspring_calc <- function(state, clutch_distribution, recruitment_probability) {
-  offspring = 0 
-  x = state[length(state)] # number of adults
-  number_clutch = rbinom(1, x, recruitment_probability) # number of recruiting adults
-  
-  if (number_clutch > 0) { # check for population collapse
-    for (i in 1:number_clutch) {
-      clutch = random_draw(clutch_distribution) # get clutch size
-      offspring = offspring + clutch # sum number of offspring
+# ---- Project paths ----------------------------------------------------------
+find_project_root <- function(marker) {
+  dir <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(dir, marker))) {
+    parent <- dirname(dir)
+    if (parent == dir) {
+      stop("Project root not found. Run this script from the Simulation_EvoEco ",
+           "folder (could not find '", marker, "' from ", getwd(), ")", call. = FALSE)
     }
+    dir <- parent
   }
-  
-  return(offspring) # total number of offspring
+  dir
+}
+root     <- find_project_root(file.path("code", "part 1", "demographic_cluster.R"))
+code_dir <- file.path(root, "code", "part 1")
+data_dir <- file.path(root, "results", "part 1")   # raw/: one .rda file per sub-job
+
+# 1. Load the model functions
+source(file.path(code_dir, "Demographic.R"))
+
+# 2. Read in the job number from the cluster
+iter <- as.numeric(Sys.getenv("PBS_ARRAY_INDEX"))
+local_test <- is.na(iter)
+if (local_test) {
+  iter <- 1
+  cat("PBS_ARRAY_INDEX not set: local test with iter = 1\n")
 }
 
-stochastic_step <- function(state,growth_matrix,reproduction_matrix,clutch_distribution,recruitment_probability){
-  new_state = survival_maturation(state, growth_matrix) # survival and maturation
-  total_offspring = offspring_calc(state, clutch_distribution, recruitment_probability) # number of offspring produced
-  new_state[1] = new_state[1] + total_offspring # add to new state
-  return(new_state)
-}
+# 3. A different random seed for every parallel simulation
+set.seed(iter)
 
-stochastic_simulation <- function(initial_state,growth_matrix,reproduction_matrix,clutch_distribution,simulation_length){
-  population_size <- numeric(simulation_length + 1) # population of length sim + 1
-  population_size[1] = sum(initial_state) # first value sum of initial state
-  recruitment_probability = stochastic_recruitment(reproduction_matrix, clutch_distribution) # recruitment probability
-  
-  for(i in 1:simulation_length){
-    new_state = stochastic_step(initial_state, growth_matrix, reproduction_matrix, clutch_distribution, recruitment_probability) # one step of stochastic model
-    population_size[i + 1] = sum(new_state) # update population time series
-    if (sum(new_state) == 0){break} # stop if the population is zero
-    initial_state = new_state # update for next iter
+# 4. Output file name ends with iter, so sub-jobs never overwrite each other.
+out_dir  <- if (local_test) file.path(data_dir, "local_test") else file.path(data_dir, "raw")
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+filename <- file.path(out_dir, paste0("demographic_cluster_", iter, ".rda"))
+
+# ---- Model specification ---------------------------------------------------
+growth_matrix <- matrix(c(0.1, 0.0, 0.0,  0.0,
+                          0.5, 0.4, 0.0,  0.0,
+                          0.0, 0.4, 0.7,  0.0,
+                          0.0, 0.0, 0.25, 0.4),
+                        nrow = 4, ncol = 4, byrow = TRUE)
+reproduction_matrix <- matrix(c(0.0, 0.0, 0.0, 2.6,
+                                0.0, 0.0, 0.0, 0.0,
+                                0.0, 0.0, 0.0, 0.0,
+                                0.0, 0.0, 0.0, 0.0),
+                              nrow = 4, ncol = 4, byrow = TRUE)
+clutch_distribution <- c(0.06, 0.08, 0.13, 0.15, 0.16, 0.18, 0.15, 0.06, 0.03)
+
+# ---- Simulation settings ----------------------------------------------------
+initial_sizes     <- c(3, 10, 30, 100)   # initial number of adults
+n_simulations     <- 40
+simulation_length <- 120
+
+# 5. Run the simulations, appending each time series to the results list:
+#    results$adults_3[[j]] is the time series (length 121) of run j, etc.
+results <- vector("list", length(initial_sizes))
+names(results) <- paste0("adults_", initial_sizes)
+
+start_time <- Sys.time()
+for (i in seq_along(initial_sizes)) {
+  initial_state <- c(0, 0, 0, initial_sizes[i])     # all individuals are adults
+  runs <- vector("list", n_simulations)
+  for (j in seq_len(n_simulations)) {
+    runs[[j]] <- stochastic_simulation(initial_state       = initial_state,
+                                       growth_matrix       = growth_matrix,
+                                       reproduction_matrix = reproduction_matrix,
+                                       clutch_distribution = clutch_distribution,
+                                       simulation_length   = simulation_length)
   }
-  
-  # population_size was pre-allocated with zeros, so after an extinction
-  # (the break above) the remaining entries are already 0.
-  return(population_size)
+  results[[i]] <- runs
+  n_extinct <- sum(sapply(runs, function(x) x[simulation_length + 1] == 0))
+  cat(sprintf("iter %d | %3d adults | %d runs | %2d extinct at t = %d\n",
+              iter, initial_sizes[i], n_simulations, n_extinct, simulation_length))
 }
+run_time <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
 
+# 6. Save the results list to an RDA file
+save(results, initial_sizes, n_simulations, simulation_length, iter, run_time,
+     file = filename)
+cat(sprintf("Saved %s after %.1f seconds\n", filename, run_time))

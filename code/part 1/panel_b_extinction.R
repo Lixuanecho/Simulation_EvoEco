@@ -1,11 +1,11 @@
 # =============================================================================
 # panel_b_extinction.R  --  the four data points for figure panel b
 #
-# Reads every demographic_cluster_<iter>.rda file in results/part 1/ and
+# Reads every demographic_cluster_<iter>.rda file in results/part 1/raw/ and
 # computes, for each initial size, the proportion of runs that are extinct
 # (total population size 0) at the end of the simulation (t = 120).
 # Run it locally, from the project root, after copying the .rda files back
-# from the cluster into results/part 1/:
+# from the cluster into results/part 1/raw/:
 #   Rscript "code/part 1/panel_b_extinction.R"
 # Output: results/part 1/panel_b_extinction.csv and panel_b_extinction.rda
 # =============================================================================
@@ -29,11 +29,12 @@ find_project_root <- function(marker) {
   dir
 }
 root     <- find_project_root(file.path("code", "part 1", "panel_b_extinction.R"))
-data_dir <- file.path(root, "results", "part 1")   # cluster results in, summary out
+data_dir <- file.path(root, "results", "part 1")   # summary out
+raw_dir  <- file.path(data_dir, "raw")             # cluster results in
 
-files <- list.files(data_dir, pattern = "^demographic_cluster_[0-9]+\\.rda$",
+files <- list.files(raw_dir, pattern = "^demographic_cluster_[0-9]+\\.rda$",
                     full.names = TRUE)
-if (length(files) == 0) stop("No demographic_cluster_*.rda files in ", data_dir)
+if (length(files) == 0) stop("No demographic_cluster_*.rda files in ", raw_dir)
 if (length(files) != 20) warning("Expected 20 result files, found ", length(files))
 
 n_runs    <- NULL

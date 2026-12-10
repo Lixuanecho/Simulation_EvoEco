@@ -4,17 +4,6 @@
 #  Run from the project root:   Rscript "code/part 3/part3_figure.R"
 #  Input:   results/part 3/part3_summary.rda        (from part3_summarise.R)
 #  Output:  results/part 3 figures/part3_results_figure.pdf  (and .png, 600 dpi)
-#
-#  The PDF is drawn at its printed size (16 cm wide, the text width of an A4
-#  page with 2.5 cm margins), so the font sizes in the file are the font sizes
-#  on paper: axis text 9 pt, legends 8 pt, the smallest notes 7.5 pt.
-#  Insert it at 100% width; do not scale it.
-#
-#  Layout: one row per experiment, in the order they were run, so the figure
-#  reads top to bottom as the path of discovery.
-#    left  = richness through time       (a) Exp 1   (c) Exp 2   (e) Exp 3
-#    right = the summary that answered   (b) Exp 1   (d) Exp 2   (f) Exp 3
-#            the question and set up the next experiment
 # ==============================================================================
 
 source(file.path("code", "part 3", "part3_model.R"))

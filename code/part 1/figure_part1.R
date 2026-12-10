@@ -6,7 +6,7 @@
 # Usage: run from the project root (the Simulation_EvoEco folder)
 #   Rscript "code/part 1/figure_part1.R"        (terminal), or
 #   source("code/part 1/figure_part1.R")        (R/RStudio, working dir = project root)
-# Input:  the same as panel_a.R and panel_b.R (HPC results in results/part 1/)
+# Input:  the same as panel_a.R and panel_b.R (HPC results in results/part 1/raw/)
 # Output: results/part 1 figures/figure_part1.pdf and figure_part1.png
 #         (10 x 5 in, PNG at 300 dpi), plus the outputs of panel_a.R and panel_b.R
 # =============================================================================

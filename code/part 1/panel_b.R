@@ -41,6 +41,7 @@ find_project_root <- function(marker) {
 root       <- find_project_root(file.path("code", "part 1", "panel_b.R"))
 code_dir   <- file.path(root, "code", "part 1")
 data_dir   <- file.path(root, "results", "part 1")           # numerical results
+raw_dir    <- file.path(data_dir, "raw")                     # HPC .rda files
 figure_dir <- file.path(root, "results", "part 1 figures")   # figures
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -54,8 +55,11 @@ simulation_length <- 120   # time steps per run (set in demographic_cluster.R)
 # because panel_b_extinction.R starts with rm(list = ls()), which would
 # otherwise delete the paths defined above.
 extinction_csv <- file.path(data_dir, "panel_b_extinction.csv")
-cluster_files  <- list.files(data_dir, pattern = "^demographic_cluster_[0-9]+\\.rda$",
+cluster_files  <- list.files(raw_dir, pattern = "^demographic_cluster_[0-9]+\\.rda$",
                              full.names = TRUE)
+if (length(cluster_files) == 0)
+  warning("No demographic_cluster_*.rda files in ", raw_dir,
+          ": panel_b_extinction.csv cannot be checked or rebuilt")
 if (!file.exists(extinction_csv) ||
     any(file.mtime(cluster_files) > file.mtime(extinction_csv))) {
   source(file.path(code_dir, "panel_b_extinction.R"), local = new.env())

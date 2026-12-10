@@ -3,13 +3,6 @@
 # ------------------------------------------------------------------------------
 #  Run from the project root:   python3 "code/part 3/part3_diagram.py"
 #  Output:  results/part 3 figures/part3_conceptual_diagram.pdf
-#
-#  Python standard library only, and no converter: the script writes the PDF
-#  itself (vector graphics; text in Liberation Sans, or the metric-identical
-#  Arimo / Arial, embedded as font subsets). It reproduces the final version of
-#  Fig. 1 (the layout finished in Canva): one drawing unit = 1 pt, the page is
-#  1440 x 810 pt (16:9) like that version, and every coordinate below is in pt
-#  from the top-left corner. Set TRIM = True to crop the empty page margin.
 # ==============================================================================
 
 import math
