@@ -5,7 +5,7 @@
 #    Rscript "code/part 3/part3_run_hpc.R" <experiment> <job> [replicates]
 #  On the cluster <job> is $PBS_ARRAY_INDEX (see part3_run_hpc.sh).
 #  Each job runs every scenario of one experiment `replicates` times (default
-#  4) with its own seed (100000 * experiment + job), so 50 jobs give 200
+#  4) with its own seed (100000 * experiment + job), so 33 jobs give 132
 #  replicates per scenario.
 #  Output: results/part 3/raw/exp<experiment>_job<job>.rda
 # ==============================================================================
