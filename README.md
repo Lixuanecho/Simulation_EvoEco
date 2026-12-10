@@ -1,4 +1,4 @@
-# Simulations_EcoEvo
+# Simulation_EcoEvo
 
 - Part 1 (stochastic demographic model): [README_part1.md](code/part%201/README_part1.md)
 
@@ -558,3 +558,27 @@ I submitted three PBS arrays of 50 tasks each, with a 30-minute walltime limit p
 **AI use**
 
 I used Claude to learn how to submit PBS array jobs from the command line.
+
+### Development_diary_12 (2026-12-10 19:52)
+
+**Conceptual diagram workflow**
+
+1. **Before loss.** Each run starts from a community at neutral equilibrium with J₀ = 5,000 individuals and θ₀ = 10 or 40; each colour represents one species.
+2. **Habitat loss.** J individuals are retained at random. Three experiments follow:
+   - Exp 1 varies the habitat retained (J = 100–2,000) as a single remnant, at θ₀ = 10 and 40.
+   - Exp 2 fixes J = 500 and θ₀ = 10 and varies the number of isolated fragments (k = 1–100).
+   - Exp 3 fixes J = 500 and θ₀ = 10 and, for k = 10 and 50, varies the dispersal probability between fragments (m = 0–1).
+3. **Neutral step.** At each step, a random individual dies and is replaced by the offspring of a parent from the same fragment (probability 1 − m) or another fragment (probability m). No speciation occurs after loss, so species can only be lost.
+4. **Responses.** Landscape richness (γ) and mean richness per fragment (α) are tracked over time. Exp 1 compares the richness half-life (t½, generations until richness halves from its post-loss value) across J and θ₀, and Exp 2 across k; Exp 3 compares γ and α at generation 100 across m. Results for m = 0 are compared with coalescent predictions.
+
+**HPC rerun under the 100-job limit**
+
+As planned in Diary 11, I reran Part 3 on CX3 on 10 December with 33 array tasks per experiment (PBS arrays 150130, 150133 and 150134; 99 jobs in total), within the 100-job limit announced on Canvas. Each task runs every scenario of its experiment four times, giving 132 replicates per scenario. Tasks took about 36-40 s (Exp 1), 20-22 s (Exp 2) and 85-109 s (Exp 3). I then regenerated `part3_summary.rda` and Figure 4 (`part3_results_figure.pdf`).
+
+**Correction to Diary 11**
+
+Diary 11 stated that replicates increased from 2 to 50; 50 was in fact the number of array tasks. At four replicates per task, that run had 200 replicates per scenario. The final results use 132. Point estimates and conclusions are unchanged, but the 95% CIs are wider.
+
+**AI use**
+
+I used Claude to check the HPC logs, re-run my summary and figure scripts.
