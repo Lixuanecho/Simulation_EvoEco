@@ -517,4 +517,44 @@ The experiments in Part 3 map onto different parts of their framework. Experimen
 The pseudocode was written with help from Claude, using the coalescence algorithm in the lecture slides as a reference. After I had made the design decisions, I wrote the tests and the figure styling with help from Claude.
  
 ---
- 
+### Development_diary_11 (2026-12-10 0:26)
+
+**After the HPC runs**
+
+The number of replicates per scenario was increased from 2 (local runs) to 50 (HPC).
+
+The 95% confidence intervals are markedly narrower in all six panels, indicating more precise estimates. The curves in panels c, d and f are also smoother along the x-axis. Otherwise, the numerical results are essentially unchanged.
+
+**Results versus predictions**
+
+| Prediction (Diary 8) | Result | Evidence from HPC|
+|:---|:---|:---|
+| Communities with higher initial diversity lose species proportionally faster. | Supported | For a given J, species richness halves 1.8–2.0 times faster at θ₀ = 40 than at θ₀ = 10; the governing quantity is J/θ₀. |
+| Species richness broadly matches the Ewens expectation. | Supported | In Experiment 1, all coalescent predictions fall within their confidence intervals (10/10); in Experiment 2, the discrepancy is within 0.8 generations. |
+| A closed system may eventually be reduced to a single species. | Partially supported | Holds for a single remnant and for connected fragments; isolated fragments plateau at S(k). |
+
+### Parameter concerns
+
+*Does J₀ affect the results?*
+
+- J = 500, 1000 and 2000 correspond to retaining 10%, 20% and 40% of the original habitat. Thompson et al. (2019) likewise used habitat cover h = 10%, 20% and 40%. Under this design, with J up to 2000, J₀ must exceed 2000 and be large enough for the reduction to be biologically interpretable as habitat loss.
+
+- J₀ enters the model only through θ₀: ν_pre = θ₀/(J₀ − 1 + θ₀). Once θ₀ is fixed directly, J₀ drops out of all results.
+
+*Why J = 500 in Experiments 2 and 3?*
+
+- J = 500 is the median of the five J values.
+
+*Choice of k*
+
+- At k = 100, each fragment already contains only 5 individuals. 
+- At k = 250, each fragment contains only 2 individuals and becomes fixed for a single species after the first death. 
+- At k = 500, no other individual remains in a fragment to act as a parent, so the model is undefined; k must therefore not exceed J/2.
+
+**Next step**
+
+I submitted three PBS arrays of 50 tasks each, with a 30-minute walltime limit per task. Most tasks finished in 1–2 minutes, and the longest took about 13 minutes. After the runs had finished, I saw James’s Canvas announcement specifying a maximum of 100 jobs for Part 3. I had hoped to check this with James, but the deadline passed at 18:00 on 9 December. I will therefore rerun Part 3 with 33 jobs per experiment (99 in total) to keep the rerun within the 100-job limit.
+
+**AI use**
+
+I used Claude to learn how to submit PBS array jobs from the command line.
