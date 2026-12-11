@@ -206,7 +206,7 @@ Rscript "code/part 3/test_part3_model.R"
 The test suite checks abundance conservation, dispersal boundaries, reproductive sampling, reproducibility, richness metrics and agreement between forward simulations and coalescent predictions.
  
 
-## Development Diary
+## Development Diaries
 
 ### Development_diary_1 (2026-11-24 22:27)
 
