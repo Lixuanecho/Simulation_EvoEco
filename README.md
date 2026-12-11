@@ -39,6 +39,7 @@ The cluster output from the HPC service is already saved in `results/`.
 ```text
 Simulation_EvoEco/
 ├── README.md                  documentation and the development diaries
+├── PDF of results
 ├── code/
 │   ├── part 1/                demographic model, panel scripts, PBS job script
 │   ├── part 2/                neutral model and its tests
