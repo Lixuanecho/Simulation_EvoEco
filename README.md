@@ -1,6 +1,210 @@
 # Simulation_EcoEvo
+ 
+This repository holds the stochastic simulation models for the *Scientific computing and simulation for ecology and evolution* coursework. It includes all the code, the simulation output needed to rebuild every figure, sample logs from Imperial College London's CX3 high-performance computing (HPC) service, and the development diaries.
+ 
+| Part | Question | Code | Report figures |
+| --- | --- | --- | --- |
+| [One](#part-one-stochastic-demographic-population-model) | How do the deterministic and stochastic versions of a stage-structured population model differ, and how does extinction risk depend on initial population size? | `code/part 1/` | Figure 1 |
+| [Two](#part-two-neutral-model-of-an-ecological-community) | What community does a neutral model reach at dynamic equilibrium, starting from maximum and from minimum species richness? | `code/part 2/` | Figure 2 |
+| [Three](#part-three-neutral-model-of-extinction-debt-after-habitat-loss) | After habitat loss, how do habitat amount, fragmentation per se and connectivity change how fast the extinction debt is paid? | `code/part 3/` | Figures 3 and 4 |
+ 
+## How to run
+ 
+All commands should be run from the **project root**, that is, the folder that contains `README.md`, `code/` and `results/`. Folder names contain spaces, so keep the quotation marks.
+ 
+```bash
+git clone https://github.com/Lixuanecho/Simulation_EvoEco.git
+cd Simulation_EvoEco
+```
+ 
+```bash
+Rscript "code/part 1/figure_part1.R"      # Figure 1, reads the 20 HPC result files (about 1 s)
+Rscript "code/part 2/neutral_model.R"     # Figure 2, simulates from scratch (about 2 s)
+python3 "code/part 3/part3_diagram.py"    # Figure 3, conceptual diagram (under 1 s)
+Rscript "code/part 3/part3_summarise.R"   # Part 3 summary, built from the 99 committed HPC result files (about 10 s)
+Rscript "code/part 3/part3_figure.R"      # Figure 4, based on the summary above (about 1 s)
+```
+ 
+Then run the test suites:
+ 
+```bash
+Rscript "code/part 2/test_neutral_model.R"   # 50 checks (about 30 s)
+Rscript "code/part 3/test_part3_model.R"     # 23 checks (about 2 s)
+```
+ 
+The cluster output from the HPC service is already saved in `results/`.
+ 
+## Repository structure
+ 
+```text
+Simulation_EvoEco/
+├── README.md                  documentation and the development diaries
+├── code/
+│   ├── part 1/                demographic model, panel scripts, PBS job script
+│   ├── part 2/                neutral model and its tests
+│   └── part 3/                fragmentation model, HPC scripts, summary, figures, tests
+└── results/
+    ├── part 1/                raw/ (20 HPC files), hpc_logs/ (3 samples), summary tables
+    ├── part 1 figures/        Figure 1 and its two panels
+    ├── part 2/                numbers behind Figure 2, test log
+    ├── part 2 figures/        Figure 2
+    ├── part 3/                raw/ (99 HPC files), hpc_logs/ (9 samples), summary
+    └── part 3 figures/        Figures 3 and 4
+```
+ 
+- Numerical results are written to `results/part N/`, and generated figures to `results/part N figures/`.
+- The simulation output is committed on purpose. The assignment brief requires the RDA files and sample `.o`/`.e` files from the HPC runs to be submitted. All 123 RDA files total 1.5 MB.
+ 
+## Requirements
+ 
+- R 4.3.3 locally and 4.4.1 on CX3 (module `R/4.4.1-gfbf-2023b`)
+- Python 3.6 locally
+- Access to Imperial HPC (CX3)
+ 
+## Part one: Stochastic demographic population model
 
-- Part 1 (stochastic demographic model): [README_part1.md](code/part%201/README_part1.md)
+### The model and the code
+
+This four-stage demographic model compares deterministic population growth with demographic stochasticity. Only adults reproduce, while survival, maturation and reproduction follow the probabilities specified in the assignment brief.
+
+- **Deterministic model:** population dynamics follow fixed mean demographic rates.
+- **Demographic stochasticity:** individuals experience independent random demographic events.
+- **Environmental stochasticity (extension):** individuals experience shared environmental variation, while mean demographic rates remain unchanged.
+
+Figure 1 compares population trajectories over 24 time steps and extinction probabilities by step 120. Extinction probabilities are estimated from 800 independent simulations per initial population size, with exact binomial 95% confidence intervals.
+
+The environmental extension compares extinction risk under demographic stochasticity alone and under combined demographic and environmental stochasticity.
+
+### How to run it
+
+From the project root:
+
+```bash
+# Reproduce Figure 1 using the saved HPC results
+Rscript "code/part 1/figure_part1.R"
+
+# Environmental stochasticity extension
+Rscript "code/part 1/run_environmental_part1.R"
+Rscript "code/part 1/figure_part1_environmental.R"
+```
+
+The original model is implemented in `Demographic.R`, with 20 HPC result files stored in `results/part 1/raw/`. The environmental extension is implemented separately in `environmental_model.R`, with results saved in `results/part 1/environmental/`.
+
+All figures are saved in `results/part 1 figures/`. HPC access is not required to reproduce them.
+
+### How it was tested
+
+The demographic model was checked against analytical branching-process predictions and by reproducing HPC sub-job 1 locally using the same random seed.
+
+```bash
+Rscript "code/part 1/demographic_cluster.R"
+```
+
+The environmental extension was validated against conditional extinction probabilities and theoretical expectations. All four simulated extinction probabilities fell within the corresponding theoretical validation criteria.
+
+
+## Part two: Neutral model of an ecological community
+
+### The model and the code
+
+This zero-sum neutral model follows a community of J individuals with identical demographic probabilities. At each step, one individual dies and is replaced by the offspring of another randomly selected individual. Speciation occurs with probability ν. One generation consists of J/2 death–birth events.
+
+Figure 2 examines:
+
+- **Panel a:** convergence towards dynamic equilibrium from maximum and minimum initial species richness.
+- **Panel b:** equilibrium species abundance distributions grouped into abundance octaves.
+
+With the default settings (J = 100, ν = 0.1), the theoretical equilibrium richness is 25.89 species. Forward simulations use a 106-generation burn-in period, followed by 2,000 snapshots per run at intervals of 11 generations.
+
+Backward-time coalescence provides independent predictions of richness trajectories and exact equilibrium samples.
+
+### How to run it
+
+```bash
+Rscript "code/part 2/neutral_model.R"
+```
+
+The default parameters can be modified at the beginning of `neutral_model.R`.
+
+```r
+community_size  <- 100
+duration        <- 200
+speciation_rate <- 0.1
+seed            <- 2026
+```
+
+Outputs:
+
+- `results/part 2/neutral_model_part2.rda`
+- `results/part 2 figures/neutral_model_part2.pdf`
+
+### How it was tested
+
+```bash
+Rscript "code/part 2/test_neutral_model.R"
+```
+
+The test suite contains 50 checks covering boundary conditions, abundance conservation, reproducibility, agreement with theoretical expectations and computational performance.
+
+Forward simulations and coalescence predictions are compared against the Ewens sampling formula. Test results are saved in `results/part 2/test_neutral_model_log.txt`.
+
+
+## Part three: Neutral model of extinction debt after habitat loss
+
+### The model and the code
+
+This stochastic individual-based model examines how habitat amount, fragmentation per se and interfragment dispersal influence extinction debt.
+
+The pre-loss community contains 5,000 individuals sampled directly from neutral equilibrium using coalescence. Following habitat loss, J individuals are retained and allocated to equal-sized fragments. The landscape is closed, with no external immigration or post-loss speciation.
+
+Three experiments progressively extend the model:
+
+| Experiment | Question | Design |
+| --- | --- | --- |
+| 1. Habitat amount | How does remnant size determine the timescale of species loss? | J = 100–2,000; θ₀ = 10 or 40 |
+| 2. Fragmentation | How does subdivision affect local and landscape richness? | J = 500; k = 1–100; m = 0 |
+| 3. Connectivity | How does dispersal alter diversity across spatial scales? | J = 500; k = 10 or 50; m = 0–1 |
+
+The model tracks fragment-scale richness (α), landscape-scale richness (γ), richness half-life and long-term extinction debt. Richness half-life is distinguished from debt repayment time because fragmentation can alter asymptotic richness.
+
+Forward simulations are compared with coalescent predictions and the Ewens sampling formula for isolated fragments.
+
+Each scenario uses 132 independent replicates, distributed across 99 HPC tasks (33 per experiment). Raw results and sample HPC logs are retained for reproducibility.
+
+### How to run it
+
+```bash
+# Figure 3: conceptual diagram
+python3 "code/part 3/part3_diagram.py"
+
+# Summarise saved HPC results
+Rscript "code/part 3/part3_summarise.R"
+
+# Figure 4: simulation results
+Rscript "code/part 3/part3_figure.R"
+
+# Numerical results reported in the coursework
+Rscript "code/part 3/part3_numbers.R"
+```
+
+The main model is implemented in `part3_model.R`. HPC simulations are managed by `part3_run_hpc.R` and `part3_run_hpc.sh`.
+
+Outputs are stored in `results/part 3/`, with figures saved in `results/part 3 figures/`. All figures can be reproduced without HPC access.
+
+A reduced local simulation can also be run:
+
+```bash
+Rscript "code/part 3/part3_local_test.R"
+```
+
+### How it was tested
+
+```bash
+Rscript "code/part 3/test_part3_model.R"
+```
+
+The test suite checks abundance conservation, dispersal boundaries, reproductive sampling, reproducibility, richness metrics and agreement between forward simulations and coalescent predictions.
+ 
 
 ## Development Diary
 
