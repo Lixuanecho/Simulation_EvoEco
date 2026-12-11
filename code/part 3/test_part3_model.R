@@ -39,8 +39,17 @@ check("ewens_richness() of 0 and 1 individuals is 0 and 1",
       identical(ewens_richness(c(0, 1), 7), c(0, 1)))
 check("half_life() interpolates between recorded generations",
       isTRUE(all.equal(half_life(0:4, c(10, 8, 6, 4, 2)), 2.5)))
-check("half_life() is Inf when richness never halves",
+check("half_life() is Inf when not reached within observations",
       identical(half_life(0:3, c(10, 9, 8, 7)), Inf))
+# Unresolved bootstrap bounds and the theoretical isolation boundary are different.
+check("unresolved bootstrap upper bound stays Inf",
+      is.infinite(interval95(c(rep(1, 97), rep(Inf, 3)))[2]))
+check("finite bootstrap interval agrees with standard quantiles",
+      identical(interval95(1:100), quantile(1:100, c(0.025, 0.975), names = FALSE)))
+check("exact isolation boundary for J = 500 and theta0 = 10 is 61",
+      isolation_half_life_boundary(500, 10) == 61)
+check("k = 100 retains more than half the expected initial richness",
+      ewens_richness(100, 10) > ewens_richness(500, 10) / 2)
 check("landscape_richness() on a hand-made landscape (gamma 4, alpha 2)",
       identical(unname(landscape_richness(c(1L, 1L, 2L, 2L, 3L, 3L, 3L, 4L), 2)), c(4, 2)))
 check("check_scenario() refuses fragments that do not divide J",
@@ -116,6 +125,14 @@ th10 <- coalescence_after_loss(500, 10, 0, 10, c(0, 5), 4000)[, "gamma"]
 check("theory: early on, 10 fragments lose landscape richness as fast as one block",
       abs(th10[2] / th1[2] - 1) < 0.03)
 
+
+# Jointly allocated fragment deaths must sum to the fixed landscape total.
+steps <- c(0, 250, 500, 1000)
+counts <- fragment_death_counts(steps, 10)
+check("joint allocation conserves landscape death events",
+      all(colSums(counts) == steps))
+check("single remnant receives every death event",
+      all(fragment_death_counts(steps, 1) == steps))
 
 cat(sprintf("\n%d passed, %d failed\n", n_pass, n_fail))
 if (n_fail > 0) stop("some Part 3 tests failed")

@@ -3,14 +3,13 @@
 #  repayment in a neutral individual-based model
 #
 #  Research questions
-#    Use a neutral, zero-sum individual-based model to study how fast this debt is repaid:
+#    Use a neutral, zero-sum individual-based model to study post-loss richness:
 #      Experiment 1  Habitat amount: how does the amount of habitat retained (number of
-#                    individuals J) affect the speed of repayment?
+#                    individuals J) affect richness half-life?
 #      Experiment 2  Fragmentation per se: the total amount of habitat stays the same;
-#                    it is just cut into more, smaller fragments. Does the speed of
-#                    repayment change?
-#      Experiment 3  Connectivity: when there is dispersal between fragments, how will it
-#                    change with the strength of dispersal?
+#                    it is just cut into more, smaller fragments. How do local and
+#                    landscape richness change?
+#      Experiment 3  Connectivity: how does dispersal change local and landscape richness?
 #
 #  Research methods
 #    The scripts below source() this file (from the project root directory)
@@ -68,7 +67,7 @@ part3_settings <- list(
   J0      = 5000,
   # Probability that each birth after habitat loss becomes a new species. Neither are
   # new species produced, nor is there immigration from outside the landscape.
-  # Therefore, the decline is entirely the process of repaying the extinction debt.
+  # Landscape richness cannot increase; local richness can recover through dispersal.
   nu_post = 0,
   # Number of generations simulated after habitat loss.
   T_max   = 10000
@@ -320,10 +319,19 @@ run_experiment <- function(scenarios, n_reps, settings = part3_settings) {
 #    steps) follows a binomial distribution.
 #  - Every speciation event after habitat loss contributes one unique new species (none when
 #    nu_post = 0).
-# Without dispersal (m = 0), this calculation is exact (only Monte Carlo error). With
-# dispersal, lineages move between fragments.
+# Allocate deaths jointly so all fragments share the same fixed landscape event count.
+fragment_death_counts <- function(steps_between, k) {
+  matrix(vapply(steps_between, function(n) {
+    as.numeric(rmultinom(1, size = n, prob = rep(1 / k, k)))
+  }, numeric(k)), nrow = k)
+}
+
+# For m = 0, this estimates the matching backward-time expectation (Monte Carlo error).
+# With dispersal, lineages move between fragments.
 # Return a "generations × 2 (gamma, alpha)" matrix.
 coalescence_after_loss <- function(J, k, nu_post, theta0, gens, n_reps = 2000) {
+  # This theory is for the even-J, no-speciation scenarios used in Part 3.
+  stopifnot(J %% 2 == 0, nu_post == 0, J %% k == 0, J / k >= 2)
   Nf <- J %/% k
   pr <- part2$coalescence_probs(Nf, nu_post)
   # How many steps the landscape takes in total between two adjacent recording time points
@@ -332,10 +340,10 @@ coalescence_after_loss <- function(J, k, nu_post, theta0, gens, n_reps = 2000) {
   gamma <- alpha <- numeric(length(gens))
   for (r in seq_len(n_reps)) {
     lineages <- spec_total <- alpha_sum <- numeric(length(gens))
-    # When m = 0 the fragments are independent of each other; handle them one by one
+    # Joint counts sum to the landscape total in every interval.
+    death_counts <- fragment_death_counts(steps_between, k)
     for (f in seq_len(k)) {
-      # Number of deaths fragment f experiences when tracing back t generations
-      local_steps <- cumsum(rbinom(length(gens), steps_between, Nf / J))
+      local_steps <- cumsum(death_counts[f, ])
       event_time <- cumsum(part2$rwait(pr$p_event))
       speciation <- runif(Nf - 1) < pr$p_speciation
       done   <- findInterval(local_steps, event_time)  # number of events that occur within t generations
@@ -364,19 +372,25 @@ half_life <- function(gens, richness) {
   # richness[1] corresponds to generation 0
   target <- richness[1] / 2
   i <- which(richness <= target)[1]
-  # Never dropped to half
+  # Inf means not reached within the recorded window, not theoretical infinity.
   if (is.na(i)) return(Inf)
   if (i == 1) return(0)
   gens[i - 1] + (richness[i - 1] - target) / (richness[i - 1] - richness[i]) *
     (gens[i] - gens[i - 1])
 }
 
-# A set of half-lives obtained by the bootstrap may contain Inf (never dropped to half);
-# compute their 95% interval.
+# Keep unresolved bootstrap bounds as Inf; do not replace them with large numbers.
 interval95 <- function(x) {
-  q <- quantile(pmin(x, 1e12), c(0.025, 0.975), names = FALSE)
-  q[q >= 1e12] <- Inf
-  q
+  quantile(x, c(0.025, 0.975), names = FALSE, type = 7)
+}
+
+# Continuous approximation to the single-remnant richness half-life.
+half_life_approx <- function(J, theta0) 2 * sqrt(1 + J / theta0)
+
+# First k whose expected isolated-fragment richness is at least half the initial mean.
+# This is a theoretical boundary; k need not divide J.
+isolation_half_life_boundary <- function(J, theta0) {
+  which(ewens_richness(seq_len(J), theta0) >= ewens_richness(J, theta0) / 2)[1]
 }
 
 # Piece together the raw result files of an experiment
@@ -385,6 +399,13 @@ combine_raw <- function(files) {
   loaded <- lapply(files, function(f) { e <- new.env(); load(f, envir = e); e })
   first  <- loaded[[1]]
   d      <- dim(first$results)
+  # Reject mixed scenarios, settings or duplicate jobs before pooling.
+  stopifnot(all(vapply(loaded, function(e) {
+    identical(e$scenarios, first$scenarios) && identical(e$settings, first$settings) &&
+      identical(dim(e$results)[-2], d[-2]) && identical(e$experiment, first$experiment)
+  }, logical(1))),
+  !anyDuplicated(vapply(loaded, function(e) as.numeric(e$job), numeric(1))),
+  !anyDuplicated(vapply(loaded, function(e) as.numeric(e$seed), numeric(1))))
   n_reps <- sum(vapply(loaded, function(e) dim(e$results)[2], numeric(1)))
   all <- array(NA_real_, dim = c(d[1], n_reps, d[3], d[4]),
                dimnames = dimnames(first$results))

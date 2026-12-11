@@ -24,7 +24,7 @@ cat(sprintf("Replicates per scenario: Exp 1 = %d, Exp 2 = %d, Exp 3 = %d\n",
 cat("Richness half-lives (generations), Exp 1:\n")
 print(cbind(part3_results$exp1$scenarios[, c("J", "theta0")],
             round(part3_results$exp1$half_life[, c("gamma", "gamma_lo", "gamma_hi")], 1),
-            theory_2sqrt_J_over_theta = round(2 * sqrt(part3_results$exp1$scenarios$J /
-                                                        part3_results$exp1$scenarios$theta0), 1)))
+            theory_approx = round(half_life_approx(part3_results$exp1$scenarios$J,
+                                                   part3_results$exp1$scenarios$theta0), 1)))
 cat(sprintf("Saved %s after %.0f s\n", out_file,
             as.numeric(difftime(Sys.time(), start, units = "secs"))))
