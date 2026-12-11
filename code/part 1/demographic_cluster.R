@@ -9,7 +9,7 @@
 # Local test:
 #   Rscript "code/part 1/demographic_cluster.R"                    # iter = 1
 #   PBS_ARRAY_INDEX=2 Rscript "code/part 1/demographic_cluster.R"  # pretend to be sub-job 2
-# Output: results/part 1/demographic_cluster_<iter>.rda
+# Output: results/part 1/raw/demographic_cluster_<iter>.rda
 #   A local test without PBS_ARRAY_INDEX is saved in results/part 1/local_test/ instead.
 # =============================================================================
 
@@ -31,7 +31,7 @@ find_project_root <- function(marker) {
 }
 root     <- find_project_root(file.path("code", "part 1", "demographic_cluster.R"))
 code_dir <- file.path(root, "code", "part 1")
-data_dir <- file.path(root, "results", "part 1")   # one .rda file per sub-job
+data_dir <- file.path(root, "results", "part 1")   # raw/: one .rda file per sub-job
 
 # 1. Load the model functions
 source(file.path(code_dir, "Demographic.R"))
@@ -48,7 +48,7 @@ if (local_test) {
 set.seed(iter)
 
 # 4. Output file name ends with iter, so sub-jobs never overwrite each other.
-out_dir  <- if (local_test) file.path(data_dir, "local_test") else data_dir
+out_dir  <- if (local_test) file.path(data_dir, "local_test") else file.path(data_dir, "raw")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 filename <- file.path(out_dir, paste0("demographic_cluster_", iter, ".rda"))
 
