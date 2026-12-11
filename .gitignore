@@ -1,1 +1,14 @@
+# macOS
 .DS_Store
+
+# R session files
+.Rhistory
+.RData
+
+# Python cache (code/part 3/part3_diagram.py)
+__pycache__/
+
+# Local test outputs (demographic_cluster.R and part3_local_test.R)
+local_test/
+raw_local_test/
+*LOCALTEST*
